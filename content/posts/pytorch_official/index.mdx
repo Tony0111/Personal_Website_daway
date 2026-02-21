@@ -1,0 +1,1553 @@
+---
+title: PyTorch 入门：先跑起来，再理解
+date: 2026-01-28
+summary: PyTorch 入门教程，通过一个完整的 FashionMNIST 训练示例，帮助初学者理解 PyTorch 的核心概念和工作流程
+category: 深度学习
+tags:
+  - PyTorch
+  - 深度学习
+  - Python
+---
+
+![声明](./declaration.png)
+### 文章脉络
+
+```markdown
+PyTorch入门.md
+├── 1. 导论 
+│   ├── PyTorch是什么?
+│   └── Import是什么意思?
+│
+├── 2. 全局视角 
+│   ├── 完整脚本
+│   └── 完整输出 
+│
+├── 3. 核心流程拆解 (The Workflow)
+│   ├── 数据加载 (Dataset & DataLoader)
+│   ├── 创建模型 (nn.Module & forward)
+│   ├── 参数优化 (Loss, Optimizer, backward)
+│   └── 保存与加载 (state_dict)
+│
+└── 4. 总结与补充 
+	├── 完整注释代码
+	└── Notebook使用方法
+```
+
+如果你是初学者，还没有搭建好工作环境，可以参考这篇文章 [从零开始，在 Windows 上搭建你的第一个 AI + Python 工作环境](/blog/AI_workbench/)
+
+### PyTorch 是什么？
+
+**PyTorch 并不是人工智能本身，  
+而是构建和训练 AI 模型的重要工具。**  
+学习 PyTorch 并不等同于掌握人工智能，  
+但它是理解和实现现代 AI 模型过程中  
+一条非常重要且现实的路径。
+
+PyTorch 是一个基于 Python 的工具库，  
+主要用于构建和训练人工智能模型，  
+尤其是在机器学习和深度学习领域。
+
+从功能上看，PyTorch 主要做两件事：
+1. 提供类似 NumPy 的高效数值计算工具，  
+    并且可以利用 GPU 等加速设备，提高模型训练速度。
+2. 提供自动求导机制，  
+    使得模型可以根据训练结果自动调整参数，  
+    这是 AI 模型“学习”的关键步骤。
+
+正因为具备这些能力，  
+PyTorch 已经成为当前 AI 研究和应用中  
+最常用的开发框架之一。
+
+### 完整的 Python 脚本
+
+本文所使用的 `Python` 脚本，展示了一个训练模型的标准流程。
+虽然具体任务和模型可以不同，但在训练其他 `AI` 模型时，
+这个流程具有很强的参考价值。
+
+下面这段 Python 代码可能看起来比较长，  
+**请不要试图一次性看懂它。**
+
+你现在只需要知道三件事：
+1. 这是一份 **可以直接运行的完整脚本**
+2. 它展示了一个 **训练 PyTorch 模型的标准流程**
+3. 后面的章节会 **逐步拆解并解释每一个部分**
+
+如果你现在对其中的大多数代码还不熟悉，  
+**这是完全正常的。**
+
+```python
+import torch
+from torch import nn
+from torch.utils.data import DataLoader
+from torchvision import datasets
+from torchvision.transforms import ToTensor
+
+# ===========Working with data===========
+# Download training data from open datasets.
+training_data = datasets.FashionMNIST(
+    root="data",
+    train=True,
+    download=True,
+    transform=ToTensor(),
+)
+
+# Download test data from open datasets.
+test_data = datasets.FashionMNIST(
+    root="data",
+    train=False,
+    download=True,
+    transform=ToTensor(),
+)
+
+batch_size = 64
+
+# Create data loaders.
+train_dataloader = DataLoader(training_data, batch_size=batch_size)
+test_dataloader = DataLoader(test_data, batch_size=batch_size)
+
+for X, y in test_dataloader:
+    print(f"Shape of X [N, C, H, W]: {X.shape}")
+    print(f"Shape of y: {y.shape} {y.dtype}")
+    break
+    
+# ===========Creating Models===========  
+device = torch.accelerator.current_accelerator().type if torch.accelerator.is_available() else "cpu"
+print(f"Using {device} device")
+
+# Define model
+class NeuralNetwork(nn.Module):
+    def __init__(self):
+        super().__init__()
+        self.flatten = nn.Flatten()
+        self.linear_relu_stack = nn.Sequential(
+            nn.Linear(28*28, 512),
+            nn.ReLU(),
+            nn.Linear(512, 512),
+            nn.ReLU(),
+            nn.Linear(512, 10)
+        )
+
+    def forward(self, x):
+        x = self.flatten(x)
+        logits = self.linear_relu_stack(x)
+        return logits
+
+model = NeuralNetwork().to(device)
+print(model)
+
+# ===========Optimizing the Model Parameters===========
+loss_fn = nn.CrossEntropyLoss()
+optimizer = torch.optim.SGD(model.parameters(), lr=1e-3)
+
+def train(dataloader, model, loss_fn, optimizer):
+    size = len(dataloader.dataset)
+    model.train()
+    for batch, (X, y) in enumerate(dataloader):
+        X, y = X.to(device), y.to(device)
+
+        # Compute prediction error
+        pred = model(X)
+        loss = loss_fn(pred, y)
+
+        # Backpropagation
+        loss.backward()
+        optimizer.step()
+        optimizer.zero_grad()
+
+        if batch % 100 == 0:
+            loss, current = loss.item(), (batch + 1) * len(X)
+            print(f"loss: {loss:>7f}  [{current:>5d}/{size:>5d}]")
+            
+            
+            
+def test(dataloader, model, loss_fn):
+    size = len(dataloader.dataset)
+    num_batches = len(dataloader)
+    model.eval()
+    test_loss, correct = 0, 0
+    with torch.no_grad():
+        for X, y in dataloader:
+            X, y = X.to(device), y.to(device)
+            pred = model(X)
+            test_loss += loss_fn(pred, y).item()
+            correct += (pred.argmax(1) == y).type(torch.float).sum().item()
+    test_loss /= num_batches
+    correct /= size
+    print(f"Test Error: \n Accuracy: {(100*correct):>0.1f}%, Avg loss: {test_loss:>8f} \n")
+    
+epochs = 5
+for t in range(epochs):
+    print(f"Epoch {t+1}\n-------------------------------")
+    train(train_dataloader, model, loss_fn, optimizer)
+    test(test_dataloader, model, loss_fn)
+print("Done!")
+
+# ===========Saving Models===========
+torch.save(model.state_dict(), "model.pth")
+print("Saved PyTorch Model State to model.pth")
+
+
+# ===========Loading Models===========
+model = NeuralNetwork().to(device)
+model.load_state_dict(torch.load("model.pth", weights_only=True))
+
+classes = [
+    "T-shirt/top",
+    "Trouser",
+    "Pullover",
+    "Dress",
+    "Coat",
+    "Sandal",
+    "Shirt",
+    "Sneaker",
+    "Bag",
+    "Ankle boot",
+]
+
+model.eval()
+x, y = test_data[0][0], test_data[0][1]
+with torch.no_grad():
+    x = x.to(device)
+    pred = model(x)
+    predicted, actual = classes[pred[0].argmax(0)], classes[y]
+    print(f'Predicted: "{predicted}", Actual: "{actual}"')
+```
+
+下面展示的是**程序在作者电脑上真实运行时的完整终端输出**，
+内容比较长，请不要被长度吓到。
+
+第一次阅读的时候，可以直接跳过该部分。
+
+这一大段输出的唯一作用是：
+让你确认**程序确实在工作**
+后面的章节会一步一步解释：
+这些输出是什么意思，以及哪些信息是你真正需要关注的。
+
+```powershell
+100%|██████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████| 26.4M/26.4M [01:10<00:00, 376kB/s]
+100%|██████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████| 29.5k/29.5k [00:00<00:00, 197kB/s]
+100%|█████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████| 4.42M/4.42M [00:01<00:00, 2.76MB/s]
+100%|█████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████████| 5.15k/5.15k [00:00<?, ?B/s]
+Shape of X [N, C, H, W]: torch.Size([64, 1, 28, 28])
+Shape of y: torch.Size([64]) torch.int64
+Using cuda device
+NeuralNetwork(
+  (flatten): Flatten(start_dim=1, end_dim=-1)
+  (linear_relu_stack): Sequential(
+    (0): Linear(in_features=784, out_features=512, bias=True)
+    (1): ReLU()
+    (2): Linear(in_features=512, out_features=512, bias=True)
+    (3): ReLU()
+    (4): Linear(in_features=512, out_features=10, bias=True)
+  )
+)
+Epoch 1
+-------------------------------
+loss: 2.307038  [   64/60000]
+loss: 2.293689  [ 6464/60000]
+loss: 2.274176  [12864/60000]
+loss: 2.271247  [19264/60000]
+loss: 2.251494  [25664/60000]
+loss: 2.232777  [32064/60000]
+loss: 2.232136  [38464/60000]
+loss: 2.211751  [44864/60000]
+loss: 2.209815  [51264/60000]
+loss: 2.175951  [57664/60000]
+Test Error: 
+ Accuracy: 54.6%, Avg loss: 2.172268 
+
+Epoch 2
+-------------------------------
+loss: 2.187213  [   64/60000]
+loss: 2.168815  [ 6464/60000]
+loss: 2.116863  [12864/60000]
+loss: 2.130116  [19264/60000]
+loss: 2.070276  [25664/60000]
+loss: 2.030110  [32064/60000]
+loss: 2.049916  [38464/60000]
+loss: 1.987558  [44864/60000]
+loss: 1.993978  [51264/60000]
+loss: 1.920368  [57664/60000]
+Test Error: 
+ Accuracy: 58.0%, Avg loss: 1.912843
+
+Epoch 3
+-------------------------------
+loss: 1.952857  [   64/60000]
+loss: 1.911970  [ 6464/60000]
+loss: 1.801021  [12864/60000]
+loss: 1.836630  [19264/60000]
+loss: 1.717208  [25664/60000]
+loss: 1.677841  [32064/60000]
+loss: 1.701479  [38464/60000]
+loss: 1.612966  [44864/60000]
+loss: 1.633920  [51264/60000]
+loss: 1.527940  [57664/60000]
+Test Error: 
+ Accuracy: 60.1%, Avg loss: 1.538063
+
+Epoch 4
+-------------------------------
+loss: 1.610092  [   64/60000]
+loss: 1.568453  [ 6464/60000]
+loss: 1.419934  [12864/60000]
+loss: 1.485492  [19264/60000]
+loss: 1.353392  [25664/60000]
+loss: 1.352817  [32064/60000]
+loss: 1.369350  [38464/60000]
+loss: 1.306331  [44864/60000]
+loss: 1.331296  [51264/60000]
+loss: 1.230372  [57664/60000]
+Test Error: 
+ Accuracy: 63.3%, Avg loss: 1.256574
+
+Epoch 5
+-------------------------------
+loss: 1.337493  [   64/60000]
+loss: 1.317409  [ 6464/60000]
+loss: 1.152212  [12864/60000]
+loss: 1.251302  [19264/60000]
+loss: 1.115283  [25664/60000]
+loss: 1.144239  [32064/60000]
+loss: 1.167124  [38464/60000]
+loss: 1.117936  [44864/60000]
+loss: 1.146432  [51264/60000]
+loss: 1.064600  [57664/60000]
+Test Error: 
+ Accuracy: 64.7%, Avg loss: 1.086760
+
+Done!
+Saved PyTorch Model State to model.pth
+Predicted: "Ankle boot", Actual: "Ankle boot"
+
+```
+
+注意：本文运行时使用 GPU（CUDA）
+所以在输出中有这样一句话：
+```powershell
+Using cuda device
+```
+如果你使用的是 CPU 版本的 `PyTorch` 那么结果会变成这样
+```powershell
+Using cpu device
+```
+
+### Import 是什么意思？
+
+如果你已有`Python`基础，熟悉基本的`Python`操作，可以跳过本小节，本小节针对刚刚学习`Python`的读者进行补充解释。
+
+```python
+import torch
+from torch import nn
+from torch.utils.data import DataLoader
+from torchvision import datasets
+from torchvision.transforms import ToTensor
+```
+
+这一段内容大致的作用，就是**提前把后面需要的工具准备好**，
+接下来我们一点一点解释，
+你现在不需要记住，只需要有个大概印象。
+
+#### 为什么要 Import ?
+
+**一句话总结，就是鲁迅的：“拿来主义”。**
+
+Python 本身只提供了一些最基础的能力，
+比如数字计算、简单的逻辑判断。
+但像“训练神经网络”“加载图片数据”这些事情，
+Python 并不会默认就会。
+所以：
+- 其他程序员提前把这些复杂功能写好，
+- 打包成可以重复使用的工具，
+- 我们需要的时候，把它们“拿过来用”。
+这个“拿过来”的动作，
+在 Python 里就叫做 `import`。
+
+#### 两种写法
+
+##### 第一种
+
+```python
+import torch
+```
+
+这是第一种写法，意思是
+把`torch`这个“大工具箱”准备好，使用时需要写`torch`来取用工具
+
+比如这样使用：
+```python
+torch.tensor([1,2,3])
+```
+从`torch`中拿出一个名为`tensor`的工具，并使用
+
+##### 第二种
+
+```python
+from torch import nn
+```
+这是第二种写法，意思是
+从`torch`这个工具箱中，只拿其中的一个小工具箱`nn`，
+使用时，直接使用，不需要指明来自`torch`
+
+例如：
+```python
+nn.Linear(10, 5)
+```
+
+而不是：
+```python
+torch.nn.Linear(10, 5)
+```
+
+那么开头的这几行代码在干什么？
+可以快速扫一遍，不深入：
+```python
+import torch                  # 深度学习的核心工具
+from torch import nn           # 和神经网络结构有关
+from torch.utils.data import DataLoader  # 负责把数据一批一批送给模型
+from torchvision import datasets          # 已经准备好的常用数据集
+from torchvision.transforms import ToTensor  # 把图片转成模型能用的格式
+```
+
+注意，`#` 后面的内容不会被电脑看到，这是专门给人看的**注释内容**
+
+训练一个模型本质上是做什么事情？
+答案其实很简单：
+1. 加载数据
+2. 创建并训练模型
+3. 保存模型
+4. 使用模型
+
+所以下面将从这样几个角度进行解释
+
+### Working with Data（数据加载）
+
+这一部分对应以下代码：
+
+```python
+# ===========Working with data===========
+# Download training data from open datasets.
+training_data = datasets.FashionMNIST(
+    root="data",
+    train=True,
+    download=True,
+    transform=ToTensor(),
+)
+
+# Download test data from open datasets.
+test_data = datasets.FashionMNIST(
+    root="data",
+    train=False,
+    download=True,
+    transform=ToTensor(),
+)
+
+batch_size = 64
+
+# Create data loaders.
+train_dataloader = DataLoader(training_data, batch_size=batch_size)
+test_dataloader = DataLoader(test_data, batch_size=batch_size)
+
+for X, y in test_dataloader:
+    print(f"Shape of X [N, C, H, W]: {X.shape}")
+    print(f"Shape of y: {y.shape} {y.dtype}")
+    break
+    
+```
+
+#### Dataset & DataLoader
+
+在加载模型这一部分，只需要把所有的数据加载进去，就完成了任务，
+但是为什么需要`Dataset`和`DataLoader`两个 `core primitives` 呢？
+
+##### 两者的定义是什么？
+
+一句话概括：
+
+**`dataset`定义数据是什么**
+**`dataloader`定义数据是如何被使用的**
+
+`dataset`是静态的，描述的是数据本身的结构和含义：
+- 有哪些样本（samples）
+- 每个样本对应什么样的标签（labels）
+- 单个样本如何被表示和预处理（transform / target_transform）
+
+`dataloader`是动态的，描述的是输入如何被访问和使用：
+- 一次取多少数据（batching）
+- 以什么顺序取（sampling / shuffle）
+- 如何并行取（multiprocessing）
+- 如何高效地把数据送给计算单元
+
+##### Batching
+
+**Batching 是 DataLoader 的核心能力之一。**  
+在理论上，模型训练希望在整个数据集上进行优化，但在实际计算中，这往往是不可行的。
+
+**DataLoader 通过 batching 将数据集划分为若干小批次，每次只处理一小部分数据，而不是一次使用全部样本。**
+
+这种做法可以显著减少单次计算所需的内存和时间，使模型能够在普通硬件上顺利训练；同时，小批次数据也更适合并行计算，从而提高整体训练效率。
+
+此外，由于每次看到的数据不同，模型的学习过程会带有一定的随机性，这种随机性在实践中往往有助于模型获得更好的泛化能力。
+
+#### 代码解释
+
+##### 1
+
+我们逐行来看代码：
+
+```python
+# Download training data from open datasets.
+training_data = datasets.FashionMNIST(
+    root="data",
+    train=True,
+    download=True,
+    transform=ToTensor(),
+)
+
+# Download test data from open datasets.
+test_data = datasets.FashionMNIST(
+    root="data",
+    train=False,
+    download=True,
+    transform=ToTensor(),
+)
+```
+
+这两个部分都是加载数据，
+一个加载训练模型使用的数据，一个加载测试模型使用的数据
+测试模型不能使用与训练模型相同的数据，
+这就好像考试不能出现平时讲课的原题一样。
+
+`datasets.FashionMNIST`是 `PyTorch` 帮我们封装好的公开数据集
+内容是：
+- `28 x 28` 的灰度图像
+- 内容是衣服、鞋子等
+
+无论是训练集还是测试集都设定了四个参数
+- `root="data"` 数据存放的位置，如果根目录下没有 `data` 文件夹，会自动创建
+- `train=True` 加载训练集， `True` 表示这是训练集， `False` 表示这是测试集 
+- `download=True` 如果本地没有，是否从网上下载 
+- `transform=ToTensor()` **把图片数据转换成 PyTorch 能直接计算的张量（Tensor）**
+
+最后一步可以简单理解为：
+**把图片变成模型能看懂的数字**
+
+##### 2
+
+```python
+batch_size = 64
+
+# Create data loaders.
+train_dataloader = DataLoader(training_data, batch_size=batch_size)
+test_dataloader = DataLoader(test_data, batch_size=batch_size)
+
+for X, y in test_dataloader:
+    print(f"Shape of X [N, C, H, W]: {X.shape}")
+    print(f"Shape of y: {y.shape} {y.dtype}")
+    break
+```
+
+首先定义了 `batch` 的大小
+```python
+batch_size = 64
+```
+每次从数据集中取 64 个样本
+
+然后分别创建训练数据和测试数据使用的 `dataloader`
+```python
+train_dataloader = DataLoader(training_data, batch_size=batch_size)
+test_dataloader = DataLoader(test_data, batch_size=batch_size)
+```
+
+`()`中的内容表示：
+- 使用 `training_data` 这个 Dataset
+- 按照 `batch_size=64`
+
+
+使用 `for` 循环查看一个 `batch` 的数据
+```python
+for X, y in test_dataloader:
+    print(f"Shape of X [N, C, H, W]: {X.shape}")
+    print(f"Shape of y: {y.shape} {y.dtype}")
+    break
+```
+
+- 从 `test_dataloader` 中
+- 取出一个 batch 的数据
+- 并拆分为：
+    - `X`：输入数据（图片）
+    - `y`：对应的标签（类别）
+
+注意，这里的 `X` 和 `y` 已经是“批量数据”，而不是单个样本了
+
+打印数据 `X` 的形状：
+```python
+print(f"Shape of X [N, C, H, W]: {X.shape}")
+```
+
+输出结果是：
+```powershell
+[N, C, H, W] = [64, 1, 28, 28]
+```
+
+- N：batch中样本的数量
+- C：通道数（灰度图是1）
+- H：图片高度
+- W：图片宽度
+
+**这是“64 张 28×28 的灰度图片”**
+
+打印数据 `y` 的形状：
+```python
+print(f"Shape of y: {y.shape} {y.dtype}")
+```
+
+一个样本对应一个标签
+一个 batch 有64个样本，那形状就是 `[64]`
+
+`break`
+表示看完一个 `batch` 就终止循环，
+不需要遍历测试集
+
+这一步纯粹是为了**演示和检查数据**
+
+完整的带注释的代码如下：
+
+```python
+# Download training data from open datasets.
+# 加载模型训练时使用的数据
+training_data = datasets.FashionMNIST(
+    root="data",          # 指定数据保存的位置
+    train=True,           # 表示这是训练用的数据
+    download=True,        # 如果数据不存在，就从网上下载
+    transform=ToTensor(), # 把图片变成模型可以计算的数字
+)
+
+# 加载模型测试时使用的数据
+test_data = datasets.FashionMNIST(
+    root="data",          # 指定数据保存的位置
+    train=False,          # 表示这是测试用的数据
+    download=True,        # 如果数据不存在，就从网上下载
+    transform=ToTensor(), # 把图片变成模型可以计算的数字
+)
+
+batch_size = 64 # 每个 batch 中包含的样本数量
+# 创建数据加载器（按 batch 读取数据）
+train_dataloader = DataLoader(training_data, batch_size=batch_size) # 训练集
+test_dataloader = DataLoader(test_data, batch_size=batch_size) # 测试集
+# 从测试数据中取出一个 batch 查看数据形状
+for X, y in test_dataloader:
+	print(f"Shape of X [N, C, H, W]: {X.shape}") # 输入数据的形状
+	print(f"Shape of y: {y.shape} {y.dtype}") # 标签的形状和数据类型
+	break # 只查看第一个 batch
+```
+
+### Creating Models（创建模型）
+
+这一部分对应以下代码：
+
+```python
+# ===========Creating Models===========  
+device = torch.accelerator.current_accelerator().type if torch.accelerator.is_available() else "cpu"
+print(f"Using {device} device")
+
+# Define model
+class NeuralNetwork(nn.Module):
+    def __init__(self):
+        super().__init__()
+        self.flatten = nn.Flatten()
+        self.linear_relu_stack = nn.Sequential(
+            nn.Linear(28*28, 512),
+            nn.ReLU(),
+            nn.Linear(512, 512),
+            nn.ReLU(),
+            nn.Linear(512, 10)
+        )
+
+    def forward(self, x):
+        x = self.flatten(x)
+        logits = self.linear_relu_stack(x)
+        return logits
+
+model = NeuralNetwork().to(device)
+print(model)
+```
+
+##### nn.Module
+
+思考，如果要手写一个神经网络
+需求有如下四个：
+- 存参数（权重，偏置）
+- 定义前向计算
+- 根据前向计算得到梯度
+- 更新参数
+
+**而 `nn.Module` 就是一个统一的框架，来管理 结构、参数和计算过程**
+
+关于
+- 什么是神经网络
+- 神经网络的结构
+- 神经网络的初始化和前向计算（__init__,forward）
+- 激活函数是什么（ReLU()）
+
+作者之前已经写过一篇文章详细地介绍，本文不做过多解释，文章链接如下：
+[神经网络是如何工作的？——从感知机到手写数字识别](/blog/network_basis/)
+
+关于梯度的问题，可以参考这篇文章：
+[认识论的数学表示——梯度下降算法](/blog/gradient-descent-epistemology/)
+
+##### 代码解释
+
+###### 1
+
+```python
+device = torch.accelerator.current_accelerator().type if torch.accelerator.is_available() else "cpu"
+print(f"Using {device} device")
+```
+
+训练模型时，计算在哪里发生？
+CPU，GPU，或者其他加速器，**而且模型和数据必须在同一个计算设备上**
+这段代码，除了 `print` 的部分，是一个条件表达式
+`print` 的部分是打印最终的结果，用于告诉我们
+
+`if torch.accelerator.is_available()` 在问一个问题：
+当前环境中，是否存在 `PyTorch` 可以使用的硬件加速器
+有 GPU 则返回 `True`，只有 CPU 则返回 `False`
+
+`torch.accelerator.current_accelerator().type` 意思在 `if` 之上继续追问，
+如果存在硬件加速器，那么具体是哪一类加速器呢，比如 `cuda`
+
+`else "cpu"` 没有硬件加速器，那就使用 `CPU`
+
+总结来说一句话：
+**自动选择当前环境中，最好的可用计算设备**
+
+###### 2
+
+```python
+# Define model
+class NeuralNetwork(nn.Module):
+    def __init__(self):
+        super().__init__()
+        self.flatten = nn.Flatten()
+        self.linear_relu_stack = nn.Sequential(
+            nn.Linear(28*28, 512),
+            nn.ReLU(),
+            nn.Linear(512, 512),
+            nn.ReLU(),
+            nn.Linear(512, 10)
+        )
+
+    def forward(self, x):
+        x = self.flatten(x)
+        logits = self.linear_relu_stack(x)
+        return logits
+
+model = NeuralNetwork().to(device)
+print(model)
+```
+
+在 PyTorch 中，**模型本身也是一段代码**。  
+为了让 PyTorch 能够识别、管理和训练这个模型，我们需要按照它规定的格式来写。
+
+下面这行代码可以**先当作固定写法记住**：
+
+```python
+class NeuralNetwork(nn.Module):
+```
+
+它表示：
+- 我们在定义一个“模型”（类）
+- 这个模型会交给 PyTorch 来管理参数和计算过程
+
+此时**不需要理解什么是“类”**，只需要知道：
+**写模型时，必须这样开头**
+
+接下来是模型的“内部结构定义”
+
+```python
+def __init__(self):
+    super().__init__()
+```
+
+这一部分的作用是：
+- 告诉 PyTorch：模型开始初始化了
+- 准备接收并记录模型中的各个层
+
+同样，这里可以先记住：
+**定义模型时，这两行几乎是固定要写的**
+
+定义一个“展平层”
+
+```python
+self.flatten = nn.Flatten()
+```
+
+在前面我们看到：
+- 图片的形状是 `[N, 1, 28, 28]`
+- 但线性层只能接收“一维向量”
+
+`Flatten` 的作用就是：
+- 把一张 `28×28` 的图片
+- 拉直成一个长度为 `28×28 = 784` 的向量
+
+定义模型的主要计算部分
+
+```python
+self.linear_relu_stack = nn.Sequential(
+    nn.Linear(28*28, 512),
+    nn.ReLU(),
+    nn.Linear(512, 512),
+    nn.ReLU(),
+    nn.Linear(512, 10)
+)
+```
+
+这里使用了 `nn.Sequential`，表示：
+- 里面的层会**从上到下，依次执行**
+- 不需要我们手动一层一层去写计算过程
+
+这一结构可以理解为：
+- 输入：一张展平后的图片（784 个数）
+- 中间：经过多次线性变换和 ReLU 激活
+- 输出：10 个数，对应 10 个类别
+
+定义数据“如何经过模型”
+
+```python
+def forward(self, x):
+```
+
+`forward` 用来描述：
+- 数据是**按什么顺序**
+- 经过哪些层
+- 最终得到输出
+
+这里同样可以先当作固定结构理解：
+**模型怎么计算，就写在 `forward` 里**
+
+模型前向计算的具体过程
+
+```python
+x = self.flatten(x)
+logits = self.linear_relu_stack(x)
+return logits
+```
+
+含义是：
+1. 输入数据 `x` 先被展平
+2. 再送入前面定义好的网络结构
+3. 输出 10 个数作为分类结果（logits）
+
+创建模型，并放到指定设备上
+
+```python
+model = NeuralNetwork().to(device)
+```
+
+这一行表示：
+- 创建一个模型实例
+- 将模型参数移动到 `CPU` 或 `GPU`
+
+模型和数据必须在**同一个设备**上，才能进行计算。
+
+打印模型结构
+
+```python
+print(model)
+```
+
+用于查看模型内部包含哪些层，  
+这是检查模型是否定义正确的一种方式。
+
+带有注释的代码如下：
+```python
+# =========== Creating Models ===========
+device = torch.accelerator.current_accelerator().type if torch.accelerator.is_available() else "cpu"  # 选择可用的计算设备（GPU 优先，没有就用 CPU）
+print(f"Using {device} device")  # 打印当前使用的设备
+
+class NeuralNetwork(nn.Module):  # 定义一个神经网络模型（PyTorch 固定写法）
+    def __init__(self):
+        super().__init__()  # 初始化父类，必须写
+        self.flatten = nn.Flatten()  # 定义展平层，把图片拉成一维向量
+        self.linear_relu_stack = nn.Sequential(  # 定义按顺序执行的网络结构
+            nn.Linear(28*28, 512),  # 全连接层：784 -> 512
+            nn.ReLU(),              # ReLU 激活函数
+            nn.Linear(512, 512),    # 全连接层：512 -> 512
+            nn.ReLU(),              # ReLU 激活函数
+            nn.Linear(512, 10)      # 输出层：512 -> 10（10 个类别）
+        )
+
+    def forward(self, x):  # 定义数据在模型中的计算过程
+        x = self.flatten(x)  # 将输入图片展平成一维向量
+        logits = self.linear_relu_stack(x)  # 经过网络得到输出
+        return logits  # 返回模型的输出结果
+
+model = NeuralNetwork().to(device)  # 创建模型并移动到指定设备
+print(model)  # 打印模型结构
+```
+
+### Optimizing the Model Parameters（优化模型参数）
+
+这个部分有点稍微难理解，需要多花些精力
+
+对应代码如下：
+
+```python
+# ===========Optimizing the Model Parameters===========
+loss_fn = nn.CrossEntropyLoss()
+optimizer = torch.optim.SGD(model.parameters(), lr=1e-3)
+
+def train(dataloader, model, loss_fn, optimizer):
+    size = len(dataloader.dataset)
+    model.train()
+    for batch, (X, y) in enumerate(dataloader):
+        X, y = X.to(device), y.to(device)
+
+        # Compute prediction error
+        pred = model(X)
+        loss = loss_fn(pred, y)
+
+        # Backpropagation
+        loss.backward()
+        optimizer.step()
+        optimizer.zero_grad()
+
+        if batch % 100 == 0:
+            loss, current = loss.item(), (batch + 1) * len(X)
+            print(f"loss: {loss:>7f}  [{current:>5d}/{size:>5d}]")
+            
+            
+            
+def test(dataloader, model, loss_fn):
+    size = len(dataloader.dataset)
+    num_batches = len(dataloader)
+    model.eval()
+    test_loss, correct = 0, 0
+    with torch.no_grad():
+        for X, y in dataloader:
+            X, y = X.to(device), y.to(device)
+            pred = model(X)
+            test_loss += loss_fn(pred, y).item()
+            correct += (pred.argmax(1) == y).type(torch.float).sum().item()
+    test_loss /= num_batches
+    correct /= size
+    print(f"Test Error: \n Accuracy: {(100*correct):>0.1f}%, Avg loss: {test_loss:>8f} \n")
+    
+epochs = 5
+for t in range(epochs):
+    print(f"Epoch {t+1}\n-------------------------------")
+    train(train_dataloader, model, loss_fn, optimizer)
+    test(test_dataloader, model, loss_fn)
+print("Done!")
+```
+#### 一句话总结
+
+主线：
+- 计算预测
+- 计算误差
+- 反向修正参数
+- 重复多次
+
+#### 关键概念
+
+##### Loss Function（损失函数）
+
+```python
+loss_fn = nn.CrossEntropyLoss()
+loss = loss_fn(pred, y)
+```
+
+让模型知道自己“错得有多离谱”
+数值越大，模型越错
+loss就是模型预测结果与真实情况之间的差距大小
+
+##### Optimizer（优化器）
+
+```python
+optimizer = torch.optim.SGD(model.parameters(), lr=1e-3)
+optimizer.step()
+```
+
+决定**沿着哪个方向**优化参数
+以及每次优化**走多大一步**
+
+- **SGD (Stochastic Gradient Descent)**  
+    随机梯度下降：每次用一小批数据来更新参数
+- **learning rate (lr)**  
+    学习率：每次调整的步长（太大会乱跳，太小会学很慢）
+
+
+##### Forward（前向传播）
+
+```python
+pred = model(X)
+```
+
+前文已经定义过
+
+#####  Backward / Gradient（反向传播 & 梯度）
+
+```python
+loss.backward()
+```
+
+backward 会计算：**每个参数对 loss 造成了多大影响**
+gradient 表示：**当参数发生非常非常小的变化时，loss 增加还是减少，以及变化得有多快**
+
+
+关于“梯度”，“梯度下降”，“学习率”，“损失函数”等模型优化方向的问题，可以看看作者之前写的这篇文章：
+[认识论的数学表示——梯度下降算法](/blog/gradient-descent-epistemology/)
+
+关于“反向传播”，“模型优化”等模型如何优化的问题，作者之前写过一篇文章，不过写得稍稍有点难以理解了；后来，作者在原文章的基础上删减掉所有的数学公式和代码，仅仅保留一个核心思想，重新整理出一篇“认知文”，可以先“扫读”第一篇文章建立大致认知，再去阅读第二篇文章：
+
+[为什么一个高中导数，成了深度学习的核心工具？](/blog/pre_backforth/)
+
+[导数的双重身份：从商业决策到反向传播——反向传播算法](/blog/backforth/)
+
+关于"前向传播"等神经网络的结构等问题，可以看看作者之前写的这篇文章：
+[神经网络是如何工作的？——从感知机到手写数字识别](/blog/network_basis/)
+
+#### 代码解释
+
+##### 1
+
+```python
+loss_fn = nn.CrossEntropyLoss()
+optimizer = torch.optim.SGD(model.parameters(), lr=1e-3)
+
+def train(dataloader, model, loss_fn, optimizer):
+    size = len(dataloader.dataset)
+    model.train()
+    for batch, (X, y) in enumerate(dataloader):
+        X, y = X.to(device), y.to(device)
+
+        # Compute prediction error
+        pred = model(X)
+        loss = loss_fn(pred, y)
+
+        # Backpropagation
+        loss.backward()
+        optimizer.step()
+        optimizer.zero_grad()
+
+        if batch % 100 == 0:
+            loss, current = loss.item(), (batch + 1) * len(X)
+            print(f"loss: {loss:>7f}  [{current:>5d}/{size:>5d}]")
+```
+
+这一段是核心内容，体现了训练模型反复经历“预测——评估——修正”的学习过程
+
+首先，定义损失函数和优化器：
+
+```python
+loss_fn = nn.CrossEntropyLoss()
+optimizer = torch.optim.SGD(model.parameters(), lr=1e-3)
+```
+
+损失函数用于衡量模型预测结果与真实标签之间的差距；  
+优化器决定在得到这个差距之后，**模型参数应该如何被调整**。  
+这里使用的是最基本的随机梯度下降（SGD），学习率设为 1e-3。
+
+接下来是 `train` 函数，它描述了**模型在一个 epoch 内的完整训练流程**。
+
+```python
+def train(dataloader, model, loss_fn, optimizer):
+```
+
+`dataloader` 提供训练数据，`model` 是待训练的模型，  
+`loss_fn` 和 `optimizer` 分别负责“评估错误”和“修正参数”。
+
+```python
+model.train()
+```
+
+这一步将模型切换到训练模式，  
+明确告诉模型：**接下来会进行参数更新**。
+
+```python
+for batch, (X, y) in enumerate(dataloader):
+```
+
+训练不是一次性完成的，而是以 **batch** 为单位逐步进行。  
+每一次循环，模型只看到一小部分数据，并据此进行一次参数调整。
+
+```python
+pred = model(X)
+loss = loss_fn(pred, y)
+```
+
+首先进行前向传播，得到模型对当前输入的预测结果；  
+然后计算损失值，用一个标量来量化这次预测“错得有多严重”。
+
+```python
+loss.backward()
+```
+
+反向传播阶段。  
+这一行并不更新参数，而是计算：  
+**每个模型参数的微小变化会如何影响当前的 loss**，即梯度。
+
+```python
+optimizer.step()
+```
+
+根据刚刚计算得到的梯度，  
+优化器真正执行参数更新，使模型朝着减小 loss 的方向移动一步。
+
+```python
+optimizer.zero_grad()
+```
+
+清空梯度，为下一次 batch 的训练做准备。  
+在 PyTorch 中，梯度默认会累积，因此这一步是必须的。
+
+```python
+if batch % 100 == 0:
+    ...
+```
+
+最后，定期输出当前的损失值和训练进度，  
+用于观察训练是否在正常进行。
+
+##### 2
+
+```python
+def test(dataloader, model, loss_fn):
+    size = len(dataloader.dataset)
+    num_batches = len(dataloader)
+    model.eval()
+    test_loss, correct = 0, 0
+    with torch.no_grad():
+        for X, y in dataloader:
+            X, y = X.to(device), y.to(device)
+            pred = model(X)
+            test_loss += loss_fn(pred, y).item()
+            correct += (pred.argmax(1) == y).type(torch.float).sum().item()
+    test_loss /= num_batches
+    correct /= size
+    print(f"Test Error: \n Accuracy: {(100*correct):>0.1f}%, Avg loss: {test_loss:>8f} \n")
+```
+
+`test` 函数用于**评估模型当前的性能，而不是训练模型**。  
+整体流程看起来和 `train` 很像，但有几个**本质上的区别**。
+
+进入评估模式，而不是训练模式
+
+```python
+model.eval()
+```
+
+与 `model.train()` 相对，  
+这一步告诉模型：**接下来只做预测，不进行学习**。
+
+
+不计算梯度、不做反向传播
+
+```python
+with torch.no_grad():
+```
+
+在测试阶段：
+- 不需要计算梯度
+- 不会调用 `backward()`
+- 不会使用 `optimizer.step()`
+
+这样做可以减少内存占用，加快推理速度，  
+也明确保证**模型参数在测试过程中不会被修改**。
+
+
+统计整体指标，而不是逐步优化
+
+```python
+test_loss += loss_fn(pred, y).item()
+correct += (pred.argmax(1) == y).sum().item()
+```
+
+测试时关注的不是“下一步怎么改参数”，  
+而是：
+- **平均 loss**：整体预测质量
+- **准确率**：模型在全部测试数据上的表现
+
+因此 loss 会在所有 batch 上累加，  
+最后再取平均。
+
+
+测试不关心 batch 进度，只关心最终结果
+
+```python
+print(f"Accuracy: ..., Avg loss: ...")
+```
+
+不像训练过程需要频繁观察 loss 的变化趋势，  
+测试阶段只输出**最终评价结果**，用于判断模型当前水平。
+
+##### 3
+
+```python
+epochs = 5
+for t in range(epochs):
+    print(f"Epoch {t+1}\n-------------------------------")
+    train(train_dataloader, model, loss_fn, optimizer)
+    test(test_dataloader, model, loss_fn)
+print("Done!")
+```
+
+这一段内容就好理解了，
+这个 for 循环，就是把之前定义的 训练 测试 的流程重复几遍
+
+关键是 `epochs` 
+这个参数控制一共循环几遍
+
+###### 为什么不能仅仅训练一次呢？
+
+因为神经网络的参数在初始化时基本是**随机的**。  
+
+第一遍训练时：
+- 参数很差
+- 预测很烂
+- loss 很大
+- 梯度方向非常粗糙
+
+这时候模型只是**学会了一个大致方向**，  
+远远没有收敛（converge）。
+
+###### Epoch 和 Batch 的区别
+
+- epoch 决定模型完整看完几遍整个训练集
+- batch 决定一次前向传播使用的数据量
+一个是局部，一个是整体
+
+完整的带注释的代码如下：
+
+```python
+# ===========Optimizing the Model Parameters===========
+loss_fn = nn.CrossEntropyLoss()                     # 定义损失函数（多分类交叉熵）
+optimizer = torch.optim.SGD(model.parameters(),     # 定义优化器（随机梯度下降）
+                            lr=1e-3)                # 学习率
+
+def train(dataloader, model, loss_fn, optimizer):
+    size = len(dataloader.dataset)                  # 训练集样本总数
+    model.train()                                   # 设置模型为训练模式
+    for batch, (X, y) in enumerate(dataloader):     # 按 batch 遍历训练数据
+        X, y = X.to(device), y.to(device)           # 数据移动到指定设备
+
+        pred = model(X)                             # 前向传播，得到预测结果
+        loss = loss_fn(pred, y)                     # 计算训练损失
+
+        loss.backward()                             # 反向传播，计算梯度
+        optimizer.step()                            # 根据梯度更新参数
+        optimizer.zero_grad()                       # 清空梯度，防止累积
+
+        if batch % 100 == 0:                        # 每 100 个 batch 打印一次
+            loss, current = loss.item(), (batch + 1) * len(X)  # 当前 loss 和已处理样本数
+            print(f"loss: {loss:>7f}  [{current:>5d}/{size:>5d}]")
+
+def test(dataloader, model, loss_fn):
+    size = len(dataloader.dataset)                  # 测试集样本总数
+    num_batches = len(dataloader)                   # 测试集 batch 数量
+    model.eval()                                    # 设置模型为评估模式
+    test_loss, correct = 0, 0                       # 累计损失和正确预测数
+    with torch.no_grad():                           # 测试阶段不计算梯度
+        for X, y in dataloader:                     # 遍历测试数据
+            X, y = X.to(device), y.to(device)       # 数据移动到指定设备
+            pred = model(X)                         # 前向传播
+            test_loss += loss_fn(pred, y).item()    # 累加测试损失
+            correct += (pred.argmax(1) == y) \
+                .type(torch.float).sum().item()     # 统计预测正确的样本数
+    test_loss /= num_batches                        # 计算平均测试损失
+    correct /= size                                 # 计算准确率
+    print(f"Test Error: \n Accuracy: {(100*correct):>0.1f}%, Avg loss: {test_loss:>8f} \n")
+
+epochs = 5                                          # 训练轮数
+for t in range(epochs):                             # 按 epoch 训练
+    print(f"Epoch {t+1}\n-------------------------------")
+    train(train_dataloader, model, loss_fn, optimizer)  # 训练一轮
+    test(test_dataloader, model, loss_fn)           # 在测试集上评估
+print("Done!")                                      # 训练结束
+
+```
+
+### Saving Models（保存模型）
+
+```python
+# ===========Saving Models===========
+torch.save(model.state_dict(), "model.pth")
+print("Saved PyTorch Model State to model.pth")
+```
+
+- `state_dict()`：**只保存参数，不保存模型结构**
+- `model.pth`：本质是一个 **Python pickle 文件**（二进制）
+
+#### 为什么只保存参数，不保存模型结构
+
+因为**模型结构是“代码逻辑”，参数只是“数据”，两者应该分离，**
+**结构和参数分离，让模型“可复现、可演进、可维护、可协作、可规模化”。**
+
+带注释的版本如下：
+
+```python
+# ===========Saving Models===========
+torch.save(model.state_dict(), "model.pth")          # 保存模型参数到文件
+print("Saved PyTorch Model State to model.pth")      # 提示保存成功
+```
+
+### Loading Models（加载模型）
+
+对应的代码如下：
+
+```python
+# ===========Loading Models===========
+model = NeuralNetwork().to(device)
+model.load_state_dict(torch.load("model.pth", weights_only=True))
+
+classes = [
+    "T-shirt/top",
+    "Trouser",
+    "Pullover",
+    "Dress",
+    "Coat",
+    "Sandal",
+    "Shirt",
+    "Sneaker",
+    "Bag",
+    "Ankle boot",
+]
+
+model.eval()
+x, y = test_data[0][0], test_data[0][1]
+with torch.no_grad():
+    x = x.to(device)
+    pred = model(x)
+    predicted, actual = classes[pred[0].argmax(0)], classes[y]
+    print(f'Predicted: "{predicted}", Actual: "{actual}"')
+```
+
+这一段代码就非常简单了，就是使用模型的过程
+最上方两行用来把刚刚保存的模型参数加载进来
+
+中间的 `classes` 定义了模型输出对应的类别标签
+
+最后就是使用这个模型进行预测，并打印预测结果和真实结果
+
+注释版本如下：
+```python
+# =========== Loading Models ===========
+model = NeuralNetwork().to(device)  # 创建模型并移动到指定设备（CPU 或 GPU）
+model.load_state_dict(torch.load("model.pth", weights_only=True))  # 加载训练好的模型参数
+
+classes = [  # 定义模型输出对应的类别名称
+    "T-shirt/top",
+    "Trouser",
+    "Pullover",
+    "Dress",
+    "Coat",
+    "Sandal",
+    "Shirt",
+    "Sneaker",
+    "Bag",
+    "Ankle boot",
+]
+
+model.eval()  # 将模型切换到评估（推理）模式
+x, y = test_data[0][0], test_data[0][1]  # 从测试集中取出一条样本（输入和真实标签）
+
+with torch.no_grad():  # 在不计算梯度的情况下进行预测
+    x = x.to(device)  # 将输入数据移动到与模型相同的设备
+    pred = model(x)  # 使用模型对输入数据进行预测
+    predicted, actual = classes[pred[0].argmax(0)], classes[y]  # 得到预测类别和真实类别
+    print(f'Predicted: "{predicted}", Actual: "{actual}"')  # 输出预测结果
+```
+
+### 完整的注释版代码
+
+```python
+import torch                  # 深度学习的核心工具
+from torch import nn           # 和神经网络结构有关
+from torch.utils.data import DataLoader  # 负责把数据一批一批送给模型
+from torchvision import datasets          # 已经准备好的常用数据集
+from torchvision.transforms import ToTensor  # 把图片转成模型能用的格式
+
+# Download training data from open datasets.
+# 加载模型训练时使用的数据
+training_data = datasets.FashionMNIST(
+    root="data",          # 指定数据保存的位置
+    train=True,           # 表示这是训练用的数据
+    download=True,        # 如果数据不存在，就从网上下载
+    transform=ToTensor(), # 把图片变成模型可以计算的数字
+)
+
+# 加载模型测试时使用的数据
+test_data = datasets.FashionMNIST(
+    root="data",          # 指定数据保存的位置
+    train=False,          # 表示这是测试用的数据
+    download=True,        # 如果数据不存在，就从网上下载
+    transform=ToTensor(), # 把图片变成模型可以计算的数字
+)
+
+batch_size = 64 # 每个 batch 中包含的样本数量
+# 创建数据加载器（按 batch 读取数据）
+train_dataloader = DataLoader(training_data, batch_size=batch_size) # 训练集
+test_dataloader = DataLoader(test_data, batch_size=batch_size) # 测试集
+# 从测试数据中取出一个 batch 查看数据形状
+for X, y in test_dataloader:
+	print(f"Shape of X [N, C, H, W]: {X.shape}") # 输入数据的形状
+	print(f"Shape of y: {y.shape} {y.dtype}") # 标签的形状和数据类型
+	break # 只查看第一个 batch
+	
+	
+# =========== Creating Models ===========
+device = torch.accelerator.current_accelerator().type if torch.accelerator.is_available() else "cpu"  # 选择可用的计算设备（GPU 优先，没有就用 CPU）
+print(f"Using {device} device")  # 打印当前使用的设备
+
+class NeuralNetwork(nn.Module):  # 定义一个神经网络模型（PyTorch 固定写法）
+    def __init__(self):
+        super().__init__()  # 初始化父类，必须写
+        self.flatten = nn.Flatten()  # 定义展平层，把图片拉成一维向量
+        self.linear_relu_stack = nn.Sequential(  # 定义按顺序执行的网络结构
+            nn.Linear(28*28, 512),  # 全连接层：784 -> 512
+            nn.ReLU(),              # ReLU 激活函数
+            nn.Linear(512, 512),    # 全连接层：512 -> 512
+            nn.ReLU(),              # ReLU 激活函数
+            nn.Linear(512, 10)      # 输出层：512 -> 10（10 个类别）
+        )
+
+    def forward(self, x):  # 定义数据在模型中的计算过程
+        x = self.flatten(x)  # 将输入图片展平成一维向量
+        logits = self.linear_relu_stack(x)  # 经过网络得到输出
+        return logits  # 返回模型的输出结果
+
+model = NeuralNetwork().to(device)  # 创建模型并移动到指定设备
+print(model)  # 打印模型结构
+
+
+# ===========Optimizing the Model Parameters===========
+loss_fn = nn.CrossEntropyLoss()                     # 定义损失函数（多分类交叉熵）
+optimizer = torch.optim.SGD(model.parameters(),     # 定义优化器（随机梯度下降）
+                            lr=1e-3)                # 学习率
+
+def train(dataloader, model, loss_fn, optimizer):
+    size = len(dataloader.dataset)                  # 训练集样本总数
+    model.train()                                   # 设置模型为训练模式
+    for batch, (X, y) in enumerate(dataloader):     # 按 batch 遍历训练数据
+        X, y = X.to(device), y.to(device)           # 数据移动到指定设备
+
+        pred = model(X)                             # 前向传播，得到预测结果
+        loss = loss_fn(pred, y)                     # 计算训练损失
+
+        loss.backward()                             # 反向传播，计算梯度
+        optimizer.step()                            # 根据梯度更新参数
+        optimizer.zero_grad()                       # 清空梯度，防止累积
+
+        if batch % 100 == 0:                        # 每 100 个 batch 打印一次
+            loss, current = loss.item(), (batch + 1) * len(X)  # 当前 loss 和已处理样本数
+            print(f"loss: {loss:>7f}  [{current:>5d}/{size:>5d}]")
+
+def test(dataloader, model, loss_fn):
+    size = len(dataloader.dataset)                  # 测试集样本总数
+    num_batches = len(dataloader)                   # 测试集 batch 数量
+    model.eval()                                    # 设置模型为评估模式
+    test_loss, correct = 0, 0                       # 累计损失和正确预测数
+    with torch.no_grad():                           # 测试阶段不计算梯度
+        for X, y in dataloader:                     # 遍历测试数据
+            X, y = X.to(device), y.to(device)       # 数据移动到指定设备
+            pred = model(X)                         # 前向传播
+            test_loss += loss_fn(pred, y).item()    # 累加测试损失
+            correct += (pred.argmax(1) == y) \
+                .type(torch.float).sum().item()     # 统计预测正确的样本数
+    test_loss /= num_batches                        # 计算平均测试损失
+    correct /= size                                 # 计算准确率
+    print(f"Test Error: \n Accuracy: {(100*correct):>0.1f}%, Avg loss: {test_loss:>8f} \n")
+
+epochs = 5                                          # 训练轮数
+for t in range(epochs):                             # 按 epoch 训练
+    print(f"Epoch {t+1}\n-------------------------------")
+    train(train_dataloader, model, loss_fn, optimizer)  # 训练一轮
+    test(test_dataloader, model, loss_fn)           # 在测试集上评估
+print("Done!")                                      # 训练结束
+
+
+# ===========Saving Models===========
+torch.save(model.state_dict(), "model.pth")          # 保存模型参数到文件
+print("Saved PyTorch Model State to model.pth")      # 提示保存成功
+
+
+# =========== Loading Models ===========
+model = NeuralNetwork().to(device)  # 创建模型并移动到指定设备（CPU 或 GPU）
+model.load_state_dict(torch.load("model.pth", weights_only=True))  # 加载训练好的模型参数
+
+classes = [  # 定义模型输出对应的类别名称
+    "T-shirt/top",
+    "Trouser",
+    "Pullover",
+    "Dress",
+    "Coat",
+    "Sandal",
+    "Shirt",
+    "Sneaker",
+    "Bag",
+    "Ankle boot",
+]
+
+model.eval()  # 将模型切换到评估（推理）模式
+x, y = test_data[0][0], test_data[0][1]  # 从测试集中取出一条样本（输入和真实标签）
+
+with torch.no_grad():  # 在不计算梯度的情况下进行预测
+    x = x.to(device)  # 将输入数据移动到与模型相同的设备
+    pred = model(x)  # 使用模型对输入数据进行预测
+    predicted, actual = classes[pred[0].argmax(0)], classes[y]  # 得到预测类别和真实类别
+    print(f'Predicted: "{predicted}", Actual: "{actual}"')  # 输出预测结果
+```
+
+### 补充：Notebook 使用方法
+
+#### Notebook 是什么？
+
+在前面的内容中，我们一直默认使用的是**完整的 Python 脚本**（`.py` 文件），  
+也就是：  
+代码从上到下，一次性全部执行。
+而在学习 PyTorch 时，  
+很多人实际使用的是 **Notebook**。
+
+它们之间**最关键、也是必须理解的区别**：
+**Notebook 允许你「写一步，运行一步，立刻看到结果」**
+
+本文中提到的 Notebook，指的是基于 **Jupyter 内核** 的 `.ipynb` 交互式环境；
+在 VS Code 中，这一能力由 **Jupyter 插件** 提供。
+
+在 `.py` 脚本中：
+- 你通常写完一整段代码
+- 然后一次性运行
+- 中间发生了什么，只能靠 `print` 或报错来判断
+
+而在 Notebook （ `.ipynb` ） 中：
+- 代码被拆成一个个 **cell**
+- 每一个 cell 都可以**单独运行**
+- 运行后，结果会**立刻显示在代码下方**
+
+下面两张图分别为 `.py` 文件和 `.ipynb` 文件的运行结果
+
+![Python脚本运行](./notebook-script.png)
+
+![Notebook运行](./notebook-ipynb.png)
+
+但实际上 `Notebook` 的好处不止于此，比如还支持 `markdown` 语法等等，本文不做介绍。
+
+#### 如何在 VS Code 中使用
+
+在 VS Code 中搜索 
+```text
+Jupyter
+```
+安装官方插件即可使用
+
+![Jupyter插件](./jupyter-plugin.png)
+
+注意
+- 文件的后缀是 `.ipynb`
+- 需要选择合适的 `kernel`，如下图，比如你创建的虚拟环境
+
+如果在 Notebook 中 `import torch` 报错，
+**第一件事不是重装 PyTorch，而是检查 kernel 是否选对。**
+
+![选择Kernel](./select-kernel.png)

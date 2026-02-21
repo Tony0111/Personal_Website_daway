@@ -1,0 +1,729 @@
+---
+title: 从零开始，在 Windows 上搭建你的第一个 AI + Python 工作环境
+date: 2026-01-27
+summary: 完整的Windows环境AI+Python开发环境搭建教程，包括Python、VS Code、Miniconda、PyTorch的安装配置
+category: Python
+tags:
+  - Python
+  - AI
+  - 环境搭建
+  - Windows
+  - PyTorch
+---
+
+![声明](./declaration.jpg)
+
+### 文章脉络
+
+```markdown
+文章脉络:
+├── 命令行基础
+│   ├── 什么是命令行
+│   ├── 为什么使用命令行
+│   └── Windows 下打开 PowerShell 的方法
+│
+├── Python 运行环境
+│   ├── 检查是否已安装 Python
+│   ├── Python 的官方下载与安装
+│   └── Python 安装结果验证
+│
+├── 编程工作台：VS Code
+│   ├── VS Code 的定位与作用
+│   ├── VS Code 的安装
+│   ├── 基础配置
+│   │   ├── 界面语言设置（可选）
+│   │   └── Python 插件安装
+│   └── 第一个 Python 程序
+│       └── Hello, World!
+│
+├── Python 虚拟环境管理
+│   ├── 为什么需要虚拟环境
+│   ├── MiniConda 的作用
+│   ├── MiniConda 的安装
+│   └── conda 是否可用的验证
+│
+├── AI 工具链：PyTorch
+│   ├── CPU 版与 GPU 版的区别
+│   ├── NVIDIA 显卡的检测
+│   ├── 虚拟环境创建与激活
+│   ├── PyTorch 的安装
+│   └── PyTorch 安装结果验证
+│
+└── （可选进阶）Vibe Coding
+    ├── 自然语言编程的基本思想
+    ├── Claude Code 的定位
+    ├── 前置依赖
+    │   ├── Node.js
+    │   └── Git
+    ├── Claude Code 的安装
+    ├── MiniMax API 的配置
+    └── VS Code 中的使用方式
+```
+
+### 命令行
+
+#### 命令行是什么？
+
+命令行是一种通过输入文字命令来和电脑交流的方式
+它并不神秘，也不危险，
+**只是没有按钮，没有图表而已。**
+
+你可以把命令行理解为：
+"没有按钮的控制台"，
+而不是"黑客工具"。
+
+#### 为什么用命令行？
+
+命令行是最稳定，最通用的方式。
+不同的电脑，图形界面往往不统一，但是命令行是一样的。
+**你不需要知道所有的命令，只需要会复制粘贴几条固定命令即可。**
+
+#### 怎么打开命令行？
+
+##### 方法一：（最简单，推荐）
+
+- 按下键盘上的`Win`键
+- 输入：`powershell`
+- 回车
+看到一个蓝色或者黑色窗口，你就打开成功了。
+
+![打开PowerShell1](./powershell-1.png)
+
+![打开PowerShell2](./powershell-2.png)
+
+##### 方法二：（备用）
+
+- 按下 `Win` 和 `R` 键，左下角出现一个窗口
+- 输入 powershell
+- 回车
+同样的，看到一个蓝色或者黑色窗口，你就打开成功了。
+
+![打开PowerShell3](./powershell-3.png)
+
+![打开PowerShell2](./powershell-2.png)
+
+### Python
+
+#### 检查电脑是否安装Python
+
+有些电脑（比如之前安装过某些软件）
+可能已经自带 Python，
+重复安装反而容易出现问题
+
+- 在PowerShell中输入以下命令
+
+```powershell
+python --version
+```
+
+##### 情况一：
+
+显示Python版本号，说明你的电脑已经安装Python，可以跳过安装Python的小节，示例如下：
+
+```powershell
+Python 3.14.2
+```
+
+##### 情况二：
+
+提示不是内部或外部命令，说明没有安装Python，请继续按照下方说明安装Python，示例如下：
+
+```powershell
+python : 无法将"python"项识别为 cmdlet、函数、脚本文件或可运行程序
+```
+
+#### 安装 Python
+
+注意：
+- 不要在第三方网站下载
+- 不要使用"高速下载站"
+- 使用官网下载
+
+步骤：
+- 打开浏览器，搜索："python"，或输入以下网址：
+```text
+https://www.python.org
+```
+![Python官网1](./python-website-1.png)
+
+![Python官网2](./python-website-2.png)
+
+- 页面上可能会看到 "Install Manager" 字样，不用纠结，直接下载官方推荐的 Windows 安装包即可
+- 选择最新版本的Python安装即可，点击之后应该会自动下载
+
+![Python下载](./python-download.png)
+
+- 双击后看到如下窗口
+
+![Python安装](./python-install.png)
+
+- 建议勾选下方的"Add python.exe to PATH"，不勾选"Use admin privileges when installing py.exe"
+- 然后点击"Install Now"
+
+##### 检查是否安装成功
+
+- 打开"PowerShell"命令行，输入以下指令
+```powershell
+python --version
+```
+
+- 如果显示版本号，就说明安装成功了
+```powershell
+Python 3.14.2
+```
+
+### VS Code
+
+#### VS Code是什么？
+
+VS Code 是一个给人用的**编程工作台**，
+Python 本身只是语言，
+VS Code 是你**写代码，运行代码，看结果，该错误的地方**。
+
+VS Code 不是必需的，
+没有 VS Code 也可以用 Python。
+
+VS Code可以帮你
+- 检查语法
+- 告诉你哪里写错了
+- 一键运行代码
+- 管理整个项目
+
+VS Code 完全免费，不用担心孔方兄的问题。
+
+#### 如何安装 VS Code
+
+- 打开浏览器，输入以下网址，这是VS Code的官方网址
+```text
+https://code.visualstudio.com/
+```
+![VSCode官网](./vscode-website.png)
+
+- 点击"Downloading for Windows"，电脑自动下载安装包
+
+![VSCode下载1](./vscode-download-1.png)
+
+- 注意，这个窗口
+
+![VSCode下载2](./vscode-download-2.png)
+
+- 建议全部勾选，然后"下一步"，"安装"
+
+如果你勾选了"创建桌面快捷方式"，那么安装完成之后，桌面上会出现"Visual Studio Code"的图标
+
+![VSCode桌面](./vscode-desktop.png)
+
+##### 检查是否安装成功
+
+- 打开"PowerShell"，输入如下指令
+```powershell
+code --version
+```
+- 如果出现版本号，说明安装成功
+```powershell
+(base) PS C:\Users\tonyx> code --version
+1.108.2
+c9d77990917f3102ada88be140d28b038d1dd7c7
+x64
+```
+
+如果你看到命令行前面有 (base)，这是 conda 的提示，
+不影响使用，可以忽略。
+
+##### VS Code 基础配置
+
+VS Code 的配置自由度非常大，读者可以自行探索，下面进行最基础的配置：
+- 界面语言（可选）
+- Python 支持（必须）
+
+###### 界面语言配置
+
+如果习惯英文界面，跳过本界面语言配置，如果你想使用中文，请按照如下步骤操作：
+- 打开VS Code
+
+![VSCode界面1](./vscode-ui-1.png)
+
+注意你的界面与我的界面可能有所不同，因为我已经配置了许多插件
+
+- 点击左侧边栏中红色圈圈的图标
+
+![VSCode扩展1](./vscode-ext-1.png)
+
+- 在左侧搜索栏中输入："Chinese"，点击搜索结果的第一个，点击"Install"
+
+![VSCode扩展2](./vscode-ext-2.png)
+
+- 右下角会跳出一个提示，切换语言并重新启动VS Code。点击后，VS Code会重新，界面语言也会切换成中文
+- 如果你想改回英文，使用的同样的方法搜索这个"Chinese"，点击卸载，重启后就是英文的界面了
+
+###### Python 配置
+
+![VSCode界面1](./vscode-ui-1.png)
+
+注意你的界面与我的界面可能有所不同，因为我已经配置了许多插件
+
+- 点击左侧边栏中红色圈圈的图标
+- 在搜索栏中搜索"python"，选择发布者是"Microsoft"的插件
+
+![Python插件1](./python-plugin-1.png)
+
+- 点击"Install"
+- 看到如下画面说明安装完成
+
+![Python插件2](./python-plugin-2.png)
+
+安装完插件后
+
+创建一个后缀为".py"的文件，比如："test.py"
+点击右上角的类似播放的图标开始运行，第一次运行会提示你选择 Python
+选择刚刚安装好的Python
+选错了也可以之后再改，不会造成损坏。
+
+或者手动选择，
+同时按键盘上的 "Ctrl   Shift   P"
+输入：
+```text
+Python: Select Interpreter
+```
+选择你安装的 Python 即可。
+
+###### Hello,World！
+
+尝试写一次 Python 脚本，并在屏幕上打印："Hello,World!"
+
+![HelloWorld1](./hello-world-1.png)
+
+![HelloWorld2](./hello-world-2.png)
+
+- 点击新建文件，选择"Python 文件"
+- 输入以下代码
+
+```python
+print("Hello, World!")
+```
+
+![HelloWorld3](./hello-world-3.png)
+
+- 点击右上角"三角按钮"旁边向下的箭头，点击"运行 Python 文件"
+- 电脑会提示你保存到一个位置，并起一个名字，按照提示做即可，点击保存
+
+![HelloWorld4](./hello-world-4.png)
+
+![HelloWorld5](./hello-world-5.png)
+
+- 下方会弹出的终端会显示："Hello,World！"，说明运行成功了
+
+### MiniConda
+
+#### MiniConda是什么？
+
+现在我们已经有了
+- Python（与电脑交流的语言）
+- VS Code（写代码的工作台）
+
+但是 Python 其实能力非常弱，它只会：
+- 打印文字
+- 做简单计算
+- 写点基础逻辑
+
+做不了复杂的现实世界的事：
+- 读写 Excel
+- 处理大量数据
+- 画图
+- 做统计
+
+这些能力都来自别人写好的工具——**第三方工具**
+需要在你需要的时候安装并导入到 Python 脚本中
+
+不同的第三方工具会有不同的版本，
+**而且同一个工具在不同项目中，可能需要使用不同的版本**。
+
+换句话说，每个项目对"Python 工作环境"的要求是不一样的。
+
+这时就需要一个工具，
+帮我们把不同项目的运行环境分开管理，互不影响。
+**MiniConda 就是为了解决这个问题而存在的。**
+
+#### 如何安装 MiniConda ？
+
+- 打开浏览器，输入以下网址
+```text
+https://repo.anaconda.com/miniconda/Miniconda3-latest-Windows-x86_64.exe
+```
+- 然后按照提示下载安装包
+![Miniconda下载](./miniconda-download.png)
+- 双击打开
+- 前面的按照提示点击修改或者保持默认即可，重要的是这一页的内容
+
+![Miniconda安装1](./miniconda-install-1.png)
+
+- 建议勾选第一个，第三个，第四个，第二个保持未勾选，像这样（如果你不确定怎么选，按本文截图来勾选即可，不会出问题）：
+
+![Miniconda安装2](./miniconda-install-2.png)
+
+- 点击"Install"，等待安装
+
+#### 检查是否安装成功
+
+- 按"Win"键，输入：
+```text
+anaconda prompt
+```
+![AnacondaPrompt](./anaconda-prompt.png)
+
+- 回车打开，输入：
+```powershell
+conda --version
+```
+![Conda版本](./conda-version.png)
+
+- 看到返回版本号，说明安装成功了！
+
+安装 Miniconda 后，
+**PowerShell 和 Anaconda Prompt 都可以用 conda**
+本文后续仍以 PowerShell 为例
+
+
+### PyTorch
+
+PyTorch CPU的版本和 GPU（CUDA）的版本
+- CPU 的版本就是 PyTorch 只能使用计算机的 CPU 进行计算，计算速度较慢，适合学习 PyTorch 的基础，不适合大规模的深度学习训练
+- GPU 的版本使用 NVIDIA 显卡（GPU），并通过 CUDA 来加速计算，计算速度大幅提升
+
+注意：CPU 版本和 GPU 版本 **只需要选择一个安装即可**。
+
+如果你的电脑有 GPU，可以安装 GPU 的版本，速度更快
+如果没有，使用 CPU 用来学习是足够的。
+
+如果你不确定自己是否需要 GPU，
+或者只是想学习和体验，
+直接安装 CPU 版本即可，
+不会影响后续学习。
+
+如果你想检查自己能否使用 GPU
+可以在命令行中输入
+```powershell
+nvidia-smi
+```
+如果看到GPU的信息，说明你的电脑有 NVIDIA 显卡
+
+![GPU检测](./gpu-check.png)
+
+#### CPU 版本
+##### 创建并激活虚拟环境
+
+记得前文我们提到 MiniConda 可以帮助我们管理 Python 工作环境，每个环境就是一个"虚拟环境"
+具体的使用方法就是，每个项目单独创建一个虚拟环境，
+在虚拟环境安装所需的 Python 第三方工具
+
+打开"Powershell"，输入以下命令：
+```powershell
+conda create -n pytorch_cpu python=3.11
+```
+
+- pytorch_cpu 是这个虚拟环境的名字，可以自由更改
+- python=3.11，这是指定这个环境使用的 Python 的版本，新版本可能不太稳定
+
+![创建环境1](./create-env-1.png)
+
+- 输入"y"，并回车
+
+![创建环境2](./create-env-2.png)
+
+- 创建完后，我们需要激活这个虚拟环境
+
+```powershell
+conda activate pytorch_cpu
+```
+
+![激活环境](./activate-env.png)
+
+##### 安装 PyTorch
+
+- 现在开始安装 PyTorch，打开浏览器，输入以下网址
+
+```text
+https://pytorch.org/get-started/locally/
+```
+![PyTorch官网](./pytorch-website.png)
+- 根据需求进行选择，并复制命令，输入到刚才的命令行中，回车
+
+![PyTorch安装](./pytorch-install.png)
+
+##### 检查是否安装成功
+
+- 安装完后，输入"python"，进入Python解释器
+
+![Python解释器](./python-interpreter.png)
+
+- 依次输入
+```python
+import torch
+print(torch.__version__)
+print(torch.cuda.is_available())
+```
+- 依次得到结果
+```python
+2.x.x
+False
+```
+![PyTorch验证](./pytorch-verify.png)
+
+为什么是"False"，因为这是 CPU 的版本，不会使用 GPU，所以是"False"
+
+
+#### GPU 版本
+
+##### 创建并激活虚拟环境
+
+记得前文我们提到 MiniConda 可以帮助我们管理 Python 工作环境，每个环境就是一个"虚拟环境"
+具体的使用方法就是，每个项目单独创建一个虚拟环境，
+在虚拟环境安装所需的 Python 第三方工具
+
+打开"Powershell"，输入以下命令：
+```powershell
+conda create -n pytorch_gpu python=3.11
+```
+
+- pytorch_gpu 是这个虚拟环境的名字，可以自由更改
+- python=3.11，这是指定这个环境使用的 Python 的版本，新版本可能不太稳定
+
+![创建GPU环境1](./create-gpu-env-1.png)
+
+- 输入"y"，并回车
+
+![创建GPU环境2](./create-gpu-env-2.png)
+- 创建完后，我们需要激活这个虚拟环境
+
+```powershell
+conda activate pytorch_gpu
+```
+![激活GPU环境](./activate-gpu-env.png)
+
+##### 安装 PyTorch
+
+- 现在开始安装 PyTorch，打开浏览器，输入以下网址
+
+```text
+https://pytorch.org/get-started/locally/
+```
+
+- 按照需求选择，不建议选择过新的版本，因为可能不太稳定
+
+![PyTorch选择](./pytorch-select.png)
+- 复制最下方的命令，回到命令行，粘贴，回车
+
+![PyTorch安装GPU](./pytorch-install-gpu.png)
+
+- 等待安装完成
+
+![PyTorch等待](./pytorch-wait.png)
+
+##### 检查是否安装成功
+
+- 安装完成后，输入"python"，进入 python 解释器
+- 依次输入
+```python
+import torch
+print(torch.__version__)
+print(torch.cuda.is_available())
+```
+
+依次得到结果
+
+```python
+2.x.x
+True
+```
+
+说明安装成功！
+
+#### 几点提醒
+
+- 每次要在这个虚拟环境中工作时，要先激活
+- 在VS Code中如果要使用特定的虚拟环境工作，需要手动 Select Interpreter ，按 "Ctrl +  Shift +  P"后，输入"Python: Select Interpreter"，并选择需要的虚拟环境
+
+### （可选进阶）Vibe Coding：用自然语言写代码
+
+在过去，学习编程通常意味着：
+- 学语法
+- 背规则
+- 对着报错反复修改
+- 花很长时间，才能让电脑做一件简单的事
+
+这对许多本职并不是程序员的人来说，是一种不必要的负担。
+但在今天，情况已经发生了变化。
+你不再需要"学会编程"，
+而是**可以"用自然语言描述你的想法**，
+
+**让 AI 帮你把想法变成可运行的代码**。
+这种新的编程方式，通常被称为 **Vibe Coding**。
+简单来说，Vibe Coding 就是：
+- 你负责提出问题和想法，
+- AI 负责把它翻译成代码，
+- 你再根据结果不断调整。
+
+这一节将介绍如何在 VS Code 中，
+使用 AI 编程助手（以 Claude Code + MiniMax API 为例），
+来辅助你完成 Python 编程。
+本节内容为**可选进阶**。
+
+如果你是第一次接触编程，
+也完全可以先跳过这一节，等需要时再回来。
+
+#### 什么是 Claude Code？
+
+Claude Code 是一个 AI 编程助手，
+它通过命令行工具（CLI）的形式运行，
+并可以与 VS Code 等编辑器进行集成。
+
+和在网页上与 AI 聊天不同，它可以：
+- 直接读取你当前打开的代码文件
+- 理解你的项目结构（文件夹、脚本之间的关系）
+- 根据你的自然语言描述，**生成、修改和解释代码**
+
+对于初学者，Claude Code 最常见、也最有价值的用途包括：
+- **解释看不懂的代码**
+- **根据自然语言生成 Python 代码**
+- **在代码报错时，帮你理解错误信息**
+
+为了避免误解，这里也需要说明：
+- 它不是用来替代你思考的工具
+- 它也不能保证生成的代码永远完全正确
+- 它并不要求你完全不学编程
+
+Claude Code 更像是一种 **"外骨骼"**：
+它降低了使用代码的门槛，
+让你可以把更多精力放在**问题本身**，而不是语法细节上。
+
+#### 安装 Claude Code 的前置准备
+
+首先，你需要一个科学上网的环境，这个得自行解决。
+
+然后还需要
+- Node.js
+- Git
+
+如果你之前从未接触过这些工具，
+这是完全正常的。
+绝大多数使用 Claude Code 的人，
+在第一次安装时，
+对 Node.js 和 Git 也并不熟悉。
+
+##### 安装 Node.js
+
+- 打开浏览器，输入以下网址
+```text
+https://nodejs.org/en/download
+```
+![NodeJS下载1](./nodejs-download-1.png)
+
+- 如果不会使用命令行下载，建议用.msi的方式进行下载，点击白色圆圈框选的内容，网页会自动下载安装包
+
+![NodeJS下载2](./nodejs-download-2.png)
+
+- 一路"Next"即可
+
+- 打开命令行，输入以下命令，检验是否安装成功
+```powershell
+node -v
+```
+如果显示版本号，说明安装成功！
+
+##### 安装 Git
+
+- 打开浏览器，输入以下网址
+```text
+https://git-scm.com/install/windows
+```
+![Git下载1](./git-download-1.png)
+
+![Git下载2](./git-download-2.png)
+
+- 双击后，直接点击"Install"安装即可
+- 打开命令行，输入以下命令，检查是否安装成功
+```powershell
+git -v
+```
+
+如果显示版本号，说明安装成功！
+
+#### 安装 Claude Code
+
+- 打开命令行，输入如下命令：
+```powershell
+npm install -g @anthropic-ai/claude-code
+```
+- 等待安装完成即可
+
+#### 配置 MiniMax API
+
+Claude Code 本身并不直接提供算力，
+它更像是一个"智能工具壳"，
+真正的 AI 能力来自你所配置的模型 API。
+
+API 就是一种标准化的"沟通方式"，
+让不同的软件可以互相合作。
+
+MiniMax 是一家中国企业，使用其模型，可以省去很多麻烦，
+当然还有很多其他的国产模型可以使用，本文以 MiniMax 为例。
+
+- 输入以下网址
+```text
+https://platform.minimaxi.com/user-center/basic-information/interface-key
+```
+![MiniMax获取API](./minimax-api-1.png)
+可以购买 Coding Plan，并记录下来API Key，稍后会用
+注意：API Key 相当于你的账号密码，不要发给他人。
+
+- 在工作文件夹中创建一个新的文件夹，名为".claude"
+- 在该文件夹下，创建文件："settings.json"
+
+![MiniMax配置](./minimax-config-1.png)
+
+- 复制粘贴如下内容
+```json
+{
+  "env": {
+    "ANTHROPIC_BASE_URL": "https://api.minimaxi.com/anthropic",
+    "ANTHROPIC_AUTH_TOKEN": "MINIMAX_API_KEY",
+    "API_TIMEOUT_MS": "3000000",
+    "CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC": 1,
+    "ANTHROPIC_MODEL": "MiniMax-M2.1",
+    "ANTHROPIC_SMALL_FAST_MODEL": "MiniMax-M2.1",
+    "ANTHROPIC_DEFAULT_SONNET_MODEL": "MiniMax-M2.1",
+    "ANTHROPIC_DEFAULT_OPUS_MODEL": "MiniMax-M2.1",
+    "ANTHROPIC_DEFAULT_HAIKU_MODEL": "MiniMax-M2.1"
+  }
+}
+```
+
+- 在第二行，"MINIMAX_API_KEY"位置，替换为你的 API Key
+- 保存，完成配置
+
+#### 安装 Claude Code 插件
+
+- 在搜索插件的地方搜索"Claude Code"
+- 安装即可
+
+![ClaudeCode插件](./claude-code-plugin.png)
+
+#### 使用 Claude Code
+
+- 点击右上角的橙色图标
+
+![ClaudeCode使用1](./claude-code-use-1.png)
+
+- 看到如下界面，回车，Yes proceed
+
+![ClaudeCode使用2](./claude-code-use-2.png)
+
+- 注意圈出的地方，显示的是我们刚刚配置的模型，说明配置成功了，然后就可以与 Claude Code 进行对话了
+
+![ClaudeCode使用3](./claude-code-use-3.png)
+
+关于Mimimax 配置的相关问题，可以查看官网的文档，网址如下
+
+```text
+https://platform.minimaxi.com/docs/coding-plan/claude-code
+```

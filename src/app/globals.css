@@ -1,0 +1,372 @@
+@import url('https://fonts.googleapis.com/css2?family=Crimson+Text&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:ital,wght@0,400;0,500;0,700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Roboto+Mono:wght@400&display=swap');
+@import "tailwindcss";
+
+html {
+  scroll-behavior: smooth;
+}
+
+:root {
+  --background: #ffffff;
+  --foreground: #171717;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --background: #0a0a0a;
+    --foreground: #ededed;
+  }
+}
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+  font-family: Arial, Helvetica, sans-serif;
+}
+
+/* TOC scrollbar */
+.toc::-webkit-scrollbar {
+  width: 4px;
+}
+
+.toc::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.toc::-webkit-scrollbar-thumb {
+  background: #d1d5db;
+  border-radius: 2px;
+}
+
+.dark .toc::-webkit-scrollbar-thumb {
+  background: #4b5563;
+}
+
+/* Code block styles */
+pre {
+  padding: 1rem;
+  border-radius: 0.5rem;
+  overflow-x: auto;
+  margin: 1.5rem 0;
+}
+
+pre code {
+  font-family: 'Roboto Mono', monospace;
+  font-size: 0.875rem;
+  line-height: 1.7;
+}
+
+code {
+  font-family: 'Roboto Mono', monospace;
+}
+
+:not(pre) > code {
+  background: #f3f4f6;
+  padding: 0.2rem 0.4rem;
+  border-radius: 0.25rem;
+  font-size: 0.875em;
+}
+
+.dark :not(pre) > code {
+  background: #626262;
+  color: #e0e0e0;
+}
+
+/* MDX content base styles */
+.mdx-content {
+  color: #4A2E2E;
+}
+
+/* rehype-pretty-code line numbers */
+code[data-line-numbers] {
+  counter-reset: line;
+}
+
+code[data-line-numbers] > span[data-line] {
+  padding-left: 0.5rem;
+  padding-right: 0.5rem;
+}
+
+code[data-line-numbers] > span[data-line]::before {
+  counter-increment: line;
+  content: counter(line);
+  display: inline-block;
+  width: 1.5rem;
+  margin-right: 1rem;
+  text-align: right;
+  color: #9ca3af;
+}
+
+/* Highlighted lines */
+span[data-highlighted-line] {
+  background: rgba(200, 200, 255, 0.1);
+  display: block;
+  margin: 0 -1rem;
+  padding: 0 1rem;
+}
+
+/* Prose customization for blog articles */
+.prose {
+  --tw-prose-body: #4A2E2E;
+  --tw-prose-headings: #4A2E2E;
+  --tw-prose-lead: #6B4444;
+  --tw-prose-links: #7D3339;
+  --tw-prose-bold: #4A2E2E;
+  --tw-prose-counters: #4A2E2E;
+  --tw-prose-bullets: #4A2E2E;
+  --tw-prose-hr: rgba(74, 46, 46, 0.15);
+  --tw-prose-quotes: #4A2E2E;
+  --tw-prose-quote-borders: #7D3339;
+  --tw-prose-captions: #6B4444;
+  --tw-prose-code: #4A2E2E;
+  --tw-prose-pre-code: #4A2E2E;
+  --tw-prose-pre-bg: #f5f5f5;
+  --tw-prose-th-borders: rgba(74, 46, 46, 0.2);
+  --tw-prose-td-borders: rgba(74, 46, 46, 0.1);
+}
+
+.prose h1,
+.prose h2,
+.prose h3,
+.prose h4,
+.prose h5,
+.prose h6 {
+  color: #4A2E2E;
+  font-family: 'Crimson Text', serif;
+  text-decoration: none;
+}
+
+.prose h3 {
+  font-size: 2rem;
+  font-weight: 800;
+  margin-top: 3rem;
+  margin-bottom: 2.25rem;
+  padding-left: 0.9rem;
+  color: #7D3339;
+  letter-spacing: 0.1em;
+}
+
+.prose h3::after {
+  content: '';
+  display: block;
+  width: 100%;
+  height: 1px;
+  background: rgba(74, 46, 46, 0.15);
+  margin-top: 0.5rem;
+}
+
+.prose h4 {
+  font-size: 1.5rem;
+  font-weight: 700;
+  margin-top: 2rem;
+  margin-bottom: 0.75rem;
+  letter-spacing: 0.05em;
+  color: #7D3339;
+}
+
+.prose h5 {
+  font-size: 1.4rem;
+  font-weight: 600;
+  margin-top: 1.5rem;
+  margin-bottom: 0.5rem;
+  color: #7D3339;
+}
+
+.prose h6 {
+  font-size: 1.25rem;
+  font-weight: 600;
+  margin-top: 1.25rem;
+  margin-bottom: 0.5rem;
+}
+
+.prose p {
+  color: #4A2E2E;
+  line-height: 1.8;
+  margin-bottom: 1.25rem;
+}
+
+.prose a {
+  color: #7D3339;
+  /* text-decoration: underline; */
+}
+
+.prose a:hover {
+  color: #D55D2E;
+}
+
+.prose strong {
+  color: #4A2E2E;
+  text-decoration: underline dotted;
+}
+
+.prose code {
+  color: #999898;
+  background: #f5f5f5;
+  padding: 0.2rem 0.4rem;
+  border-radius: 0.25rem;
+  font-family: 'Roboto Mono', monospace;
+}
+
+.prose pre {
+  background: #f5f5f5;
+}
+
+.prose pre code {
+  background: transparent;
+  padding: 0;
+}
+
+.prose blockquote {
+  color: #6B4444;
+  border-left-color: #7D3339;
+  border-left: 4px solid #7D3339;
+  padding-left: 1rem;
+  margin: 1.5rem 0;
+  font-style: italic;
+}
+
+.prose ul,
+.prose ol {
+  color: #4A2E2E;
+  margin-bottom: 1.25rem;
+  padding-left: 1.5rem;
+}
+
+.prose li {
+  color: #4A2E2E;
+  margin-bottom: 0.5rem;
+  line-height: 1.7;
+}
+
+.prose table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 1.5rem 0;
+}
+
+.prose th,
+.prose td {
+  color: #4A2E2E;
+  border: 1px solid rgba(74, 46, 46, 0.2);
+  padding: 0.75rem;
+  text-align: left;
+}
+
+.prose th {
+  background: rgba(74, 46, 46, 0.05);
+  font-weight: 600;
+}
+
+.prose img {
+  max-width: 100%;
+  border-radius: 0.5rem;
+  margin: 1.5rem 0;
+}
+
+/* ============================================ */
+/* REHYPE-PRETTY-CODE 代码块样式 */
+/* ============================================ */
+
+/* 代码块外部容器 */
+figure[data-rehype-pretty-code-figure] {
+  margin: 1.5rem 0;
+  border-radius: 0.5rem;
+  overflow: hidden;
+  border: 1px solid rgba(74, 46, 46, 0.15);
+  background: #282c34;
+}
+
+/* 代码块语言标签 - 利用 data-language 属性在右上角显示语言名 */
+figure[data-rehype-pretty-code-figure] pre {
+  margin: 0;
+  padding: 1rem;
+  overflow-x: auto;
+  position: relative;
+}
+
+figure[data-rehype-pretty-code-figure] code {
+  font-size: 0.875rem;
+  line-height: 1.7;
+  font-family: 'SF Mono', 'Monaco', 'Menlo', 'Consolas', 'Courier New', monospace;
+}
+
+/* 语言标签显示在代码块右上角 */
+figure[data-rehype-pretty-code-figure] code[data-language]::before {
+  content: attr(data-language);
+  position: absolute;
+  top: 0;
+  right: 0;
+  padding: 4px 12px;
+  font-size: 0.75rem;
+  font-family: sans-serif;
+  text-transform: uppercase;
+  color: #e5e5e5;
+  background: rgba(0, 0, 0, 0.3);
+  border-bottom-left-radius: 8px;
+  letter-spacing: 0.05em;
+}
+
+/* 每行代码的样式 */
+pre [data-line] {
+  padding-left: 0.25rem;
+  padding-right: 0.25rem;
+  line-height: 1.7;
+}
+
+/* 高亮行 */
+[data-highlighted-line] {
+  background: rgba(200, 200, 255, 0.1);
+  border-left: 3px solid #7D3339;
+  margin-left: -3px;
+  padding-left: calc(1rem - 3px);
+}
+
+/* 代码块标题（如果使用 ```js title="example.js" 语法） */
+[data-rehype-pretty-code-title] {
+  padding: 0.5rem 1rem;
+  font-size: 0.875rem;
+  background: rgba(0, 0, 0, 0.3);
+  color: #e5e7eb;
+  font-family: sans-serif;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+/* 删除 prose 插件对 code 的默认 ::before 和 ::after 反引号样式 */
+figure[data-rehype-pretty-code-figure] code::before,
+figure[data-rehype-pretty-code-figure] code::after {
+  content: none !important;
+}
+
+/* 行内代码（非代码块的 code） */
+:not(pre) > code {
+  padding: 0.125rem 0.375rem;
+  border-radius: 0.25rem;
+  background: #f5f5f5;
+  color: #555555;
+  font-family: 'SF Mono', 'Monaco', 'Menlo', 'Consolas', 'Courier New', monospace;
+  font-size: 0.875em;
+}
+
+/* 代码块滚动条样式 */
+pre::-webkit-scrollbar {
+  height: 6px;
+}
+
+pre::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+pre::-webkit-scrollbar-thumb {
+  background: #4a5568;
+  border-radius: 3px;
+}
+
+
